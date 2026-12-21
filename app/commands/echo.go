@@ -8,7 +8,7 @@ import (
 
 type EchoCommand struct{}
 
-func (EchoCommand) Run(args [][]byte) ([]byte, error) {
-	out := resp.EncodeBulkString(bytes.Join(args, []byte("")))
+func (EchoCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+	out := resp.BulkString(bytes.Join(args, []byte("")))
 	return out, nil
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
+	"github.com/codecrafters-io/redis-starter-go/app/storage"
 )
 
 var wg sync.WaitGroup
@@ -21,14 +22,19 @@ func main() {
 		os.Exit(1)
 	}
 	var cmdReg *commands.CommandRegistry = commands.InitializeCommandRegisty()
+	var storage *storage.Storage = storage.CreateNew()
+	ctx := commands.CommandContext{
+		Storage:         storage,
+		CommandRegistry: cmdReg,
+	}
 	for {
 		conn, _ := listener.Accept()
 		wg.Add(1)
-		go handleConnection(conn, cmdReg)
+		go handleConnection(conn, ctx)
 	}
 }
 
-func handleConnection(conn net.Conn, cmdReg *commands.CommandRegistry) {
+func handleConnection(conn net.Conn, ctx commands.CommandContext) {
 	reader := bufio.NewReader(conn)
 	for {
 		buf := make([]byte, 4096)
@@ -41,9 +47,6 @@ func handleConnection(conn net.Conn, cmdReg *commands.CommandRegistry) {
 			conn.Write([]byte(err.Error()))
 			continue
 		}
-		for i := range parts {
-			parts[i] = bytes.TrimSpace(parts[i])
-		}
 		cmd := bytes.ToLower(parts[0])
 		var args [][]byte
 		if len(parts) < 2 {
@@ -51,9 +54,9 @@ func handleConnection(conn net.Conn, cmdReg *commands.CommandRegistry) {
 		} else {
 			args = parts[1:]
 		}
-		cmdExec, ok := cmdReg.GetCommand(string(cmd))
+		cmdExec, ok := ctx.CommandRegistry.GetCommand(string(cmd))
 		if ok {
-			result, _ := cmdExec.Run(args)
+			result, _ := cmdExec.Run(args, ctx)
 			conn.Write(result)
 		}
 	}

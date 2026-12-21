@@ -1,24 +1,33 @@
 package commands
 
+import "github.com/codecrafters-io/redis-starter-go/app/storage"
+
+type CommandContext struct {
+	Storage         *storage.Storage
+	CommandRegistry *CommandRegistry
+}
+
 type Command interface {
-	Run(args [][]byte) ([]byte, error)
+	Run(args [][]byte, ctx CommandContext) ([]byte, error)
 }
 
 type CommandRegistry struct {
-	commands map[string]Command
+	Commands map[string]Command
 }
 
 func InitializeCommandRegisty() *CommandRegistry {
 	commands := make(map[string]Command)
 	commands["ping"] = PingCommand{}
 	commands["echo"] = EchoCommand{}
+	commands["get"] = GetCommand{}
+	commands["set"] = SetCommand{}
 	registry := CommandRegistry{
-		commands: commands,
+		Commands: commands,
 	}
 	return &registry
 }
 
 func (r *CommandRegistry) GetCommand(name string) (Command, bool) {
-	cmd, ok := r.commands[name]
+	cmd, ok := r.Commands[name]
 	return cmd, ok
 }
