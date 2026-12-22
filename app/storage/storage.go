@@ -1,7 +1,10 @@
 package storage
 
+import "time"
+
 type Entry struct {
-	Value []byte
+	Value  []byte
+	Expiry int64
 }
 
 type Storage struct {
@@ -18,11 +21,12 @@ func CreateNew() *Storage {
 
 func (storage *Storage) Get(key []byte) (Entry, bool) {
 	entry, ok := storage.entries[string(key)]
+	if entry.Expiry != 0 && entry.Expiry < time.Now().UnixMilli() {
+		return Entry{}, false
+	}
 	return entry, ok
 }
 
-func (storage *Storage) Set(key []byte, value []byte) {
-	storage.entries[string(key)] = Entry{
-		Value: value,
-	}
+func (storage *Storage) Set(key []byte, entry Entry) {
+	storage.entries[string(key)] = entry
 }
