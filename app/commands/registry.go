@@ -21,6 +21,7 @@ func InitializeCommandRegisty() *CommandRegistry {
 	commands["echo"] = EchoCommand{}
 	commands["get"] = GetCommand{}
 	commands["set"] = SetCommand{}
+	commands["rpush"] = RPushCommand{}
 	registry := CommandRegistry{
 		Commands: commands,
 	}

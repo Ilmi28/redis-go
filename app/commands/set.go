@@ -19,6 +19,7 @@ func (SetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 		return nil, errors.New("SET command must contain at least 2 arguments.")
 	}
 	entry := storage.Entry{
+		Type:  storage.Text,
 		Value: args[1],
 	}
 	for i := 2; i < len(args); i++ {
@@ -29,11 +30,11 @@ func (SetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 			if opt == "EX" {
 				multiplier = 1000
 			}
-			ttlMs, err := parseExpiry(args, i, multiplier, opt)
+			expiryMs, err := parseExpiry(args, i, multiplier, opt)
 			if err != nil {
 				return nil, err
 			}
-			entry.Expiry = time.Now().UnixMilli() + ttlMs
+			entry.Expiry = time.Now().UnixMilli() + expiryMs
 			i++
 		default:
 			return nil, errors.New("Invalid SET arguments.")

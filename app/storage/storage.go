@@ -2,8 +2,17 @@ package storage
 
 import "time"
 
+type EntryType int
+
+const (
+	Text EntryType = iota
+	Array
+)
+
 type Entry struct {
+	Type   EntryType
 	Value  []byte
+	Items  [][]byte
 	Expiry int64
 }
 
