@@ -37,7 +37,7 @@ func (SetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 			entry.Expiry = time.Now().UnixMilli() + expiryMs
 			i++
 		default:
-			return nil, errors.New("Invalid SET arguments.")
+			return nil, errors.New("SET: invalid arguments.")
 		}
 
 	}
@@ -47,17 +47,17 @@ func (SetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 
 func parseExpiry(args [][]byte, i int, multiplier int64, opt string) (int64, error) {
 	if i+1 >= len(args) {
-		return 0, fmt.Errorf("%s argument requires expiry argument.", opt)
+		return 0, fmt.Errorf("SET: %s argument requires expiry argument.", opt)
 	}
 	parsed, err := strconv.ParseInt(string(args[i+1]), 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf("%s argument must be proper integer.", opt)
+		return 0, fmt.Errorf("SET: %s argument must be proper integer.", opt)
 	}
 	if parsed <= 0 {
-		return 0, fmt.Errorf("%s argument must be positive.", opt)
+		return 0, fmt.Errorf("SET: %s argument must be positive.", opt)
 	}
 	if parsed > math.MaxInt64/multiplier {
-		return 0, fmt.Errorf("%s argument overflows expiry.", opt)
+		return 0, fmt.Errorf("SET: %s argument overflows expiry.", opt)
 	}
 	return parsed * multiplier, nil
 }

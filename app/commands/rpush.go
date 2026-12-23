@@ -11,7 +11,7 @@ type RPushCommand struct{}
 
 func (RPushCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 	if len(args) < 2 {
-		return nil, errors.New("RPUSH command must have at least 2 arguments.")
+		return nil, errors.New("RPUSH: command must have at least 2 arguments.")
 	}
 	key := args[0]
 	existing, found := ctx.Storage.Get(key)

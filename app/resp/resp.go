@@ -2,6 +2,7 @@ package resp
 
 import (
 	"fmt"
+	"strings"
 )
 
 func BulkString(input []byte) []byte {
@@ -21,4 +22,13 @@ func SimpleString(input []byte) []byte {
 func Integer(number int) []byte {
 	encoded := fmt.Sprintf(":%d\r\n", number)
 	return []byte(encoded)
+}
+
+func Array(array [][]byte) []byte {
+	var b strings.Builder
+	fmt.Fprintf(&b, "*%d\r\n", len(array))
+	for _, el := range array {
+		fmt.Fprintf(&b, "$%d\r\n%s\r\n", len(el), el)
+	}
+	return []byte(b.String())
 }
