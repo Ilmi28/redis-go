@@ -48,7 +48,7 @@ func handleFound(items [][]byte, from int, to int) ([]byte, error) {
 	if to < from {
 		return resp.Array([][]byte{}), nil
 	}
-	if to > len(items) {
+	if to >= len(items) {
 		return resp.Array(items[from:len(items)]), nil
 	}
 	return resp.Array(items[from : to+1]), nil
