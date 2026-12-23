@@ -22,16 +22,34 @@ func (LRangeCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("LRANGE: second argument must be integer.")
 	}
-	if to < from {
-		return resp.Array([][]byte{}), nil
-	}
 	existing, found := ctx.Storage.Get(key)
 	if found {
-		if to > len(existing.Items) {
-			return resp.Array(existing.Items[from:len(existing.Items)]), nil
-		}
-		return resp.Array(existing.Items[from : to+1]), nil
+		return handleFound(existing.Items, from, to)
 	} else {
 		return resp.Array([][]byte{}), nil
 	}
+}
+
+func handleFound(items [][]byte, from int, to int) ([]byte, error) {
+	if from < 0 {
+		from += len(items)
+	}
+	if to < 0 {
+		to += len(items)
+	}
+
+	if from < 0 {
+		from = 0
+	}
+	if to < 0 {
+		to = 0
+	}
+
+	if to < from {
+		return resp.Array([][]byte{}), nil
+	}
+	if to > len(items) {
+		return resp.Array(items[from:len(items)]), nil
+	}
+	return resp.Array(items[from : to+1]), nil
 }
