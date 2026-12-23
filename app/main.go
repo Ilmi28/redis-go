@@ -44,7 +44,7 @@ func handleConnection(conn net.Conn, ctx commands.CommandContext) {
 		}
 		parts, err := resp.ParseIntoParts(buf[:n])
 		if err != nil {
-			fmt.Errorf(err.Error())
+			fmt.Println(err.Error())
 			continue
 		}
 		cmd := bytes.ToLower(parts[0])
@@ -58,7 +58,7 @@ func handleConnection(conn net.Conn, ctx commands.CommandContext) {
 		if ok {
 			result, err := cmdExec.Run(args, ctx)
 			if err != nil {
-				fmt.Errorf(err.Error())
+				fmt.Println(err.Error())
 			}
 			conn.Write(result)
 		}

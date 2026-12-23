@@ -10,21 +10,29 @@ import (
 type RPushCommand struct{}
 
 func (RPushCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
-	if len(args) != 2 {
-		return nil, errors.New("RPUSH command must have 2 arguments.")
+	if len(args) < 2 {
+		return nil, errors.New("RPUSH command must have at least 2 arguments.")
 	}
 	key := args[0]
-	value := args[1]
 	existing, found := ctx.Storage.Get(key)
 	if found && existing.Type == storage.Array {
-		existing.Items = append(existing.Items, value)
+		appended, length := appendToExisting(args, existing.Items)
+		existing.Items = appended
 		ctx.Storage.Set(key, existing)
-		return resp.Integer(len(existing.Items)), nil
+		return resp.Integer(length), nil
 	} else {
+		appended, length := appendToExisting(args, [][]byte{})
 		ctx.Storage.Set(key, storage.Entry{
 			Type:  storage.Array,
-			Items: append(existing.Items, value),
+			Items: appended,
 		})
-		return resp.Integer(1), nil
+		return resp.Integer(length), nil
 	}
+}
+
+func appendToExisting(args [][]byte, items [][]byte) ([][]byte, int) {
+	for i := 1; i < len(args); i++ {
+		items = append(items, args[i])
+	}
+	return items, len(items)
 }
