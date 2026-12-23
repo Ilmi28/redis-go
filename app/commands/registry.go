@@ -25,6 +25,7 @@ func InitializeCommandRegisty() *CommandRegistry {
 	commands["lpush"] = LPushCommand{}
 	commands["lrange"] = LRangeCommand{}
 	commands["llen"] = LLenCommand{}
+	commands["lpop"] = LPopCommand{}
 	registry := CommandRegistry{
 		Commands: commands,
 	}
