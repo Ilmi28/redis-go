@@ -10,24 +10,36 @@ import (
 type LRangeCommand struct{}
 
 func (LRangeCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
-	if len(args) < 3 {
-		return nil, errors.New("LRANGE: command requires at least three arguments.")
+	if len(args) < 1 {
+		return nil, errors.New("LRANGE: command requires at least 1 argument.")
 	}
 	key := args[0]
-	from, err := strconv.Atoi(string(args[1]))
-	if err != nil {
-		return nil, errors.New("LRANGE: first argument must be integer.")
-	}
-	to, err := strconv.Atoi(string(args[2]))
-	if err != nil {
-		return nil, errors.New("LRANGE: second argument must be integer.")
-	}
 	existing, found := ctx.Storage.Get(key)
 	if found {
+		from, to := getFromTo(args, existing.Items)
 		return handleFound(existing.Items, from, to)
 	} else {
 		return resp.Array([][]byte{}), nil
 	}
+}
+
+func getFromTo(args [][]byte, items [][]byte) (int, int) {
+	from, to := 0, len(items)
+	if len(args) > 1 {
+		fromArg, err := strconv.Atoi(string(args[1]))
+		if err == nil {
+			from = fromArg
+		}
+	}
+
+	if len(args) > 2 {
+		toArg, err := strconv.Atoi(string(args[2]))
+		if err == nil {
+			to = toArg
+		}
+	}
+
+	return from, to
 }
 
 func handleFound(items [][]byte, from int, to int) ([]byte, error) {
