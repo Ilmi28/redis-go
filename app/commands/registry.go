@@ -1,10 +1,17 @@
 package commands
 
-import "github.com/codecrafters-io/redis-starter-go/app/storage"
+import (
+	"errors"
+	"fmt"
+
+	"github.com/codecrafters-io/redis-starter-go/app/connio"
+	"github.com/codecrafters-io/redis-starter-go/app/storage"
+)
 
 type CommandContext struct {
 	Storage         *storage.Storage
 	CommandRegistry *CommandRegistry
+	Writer          *connio.Writer
 }
 
 type Command interface {
@@ -17,22 +24,27 @@ type CommandRegistry struct {
 
 func InitializeCommandRegisty() *CommandRegistry {
 	commands := make(map[string]Command)
-	commands["ping"] = PingCommand{}
-	commands["echo"] = EchoCommand{}
-	commands["get"] = GetCommand{}
-	commands["set"] = SetCommand{}
-	commands["rpush"] = RPushCommand{}
-	commands["lpush"] = LPushCommand{}
-	commands["lrange"] = LRangeCommand{}
-	commands["llen"] = LLenCommand{}
-	commands["lpop"] = LPopCommand{}
+	commands["PING"] = PingCommand{}
+	commands["ECHO"] = EchoCommand{}
+	commands["GET"] = GetCommand{}
+	commands["SET"] = SetCommand{}
+	commands["RPUSH"] = RPushCommand{}
+	commands["LPUSH"] = LPushCommand{}
+	commands["LRANGE"] = LRangeCommand{}
+	commands["LLEN"] = LLenCommand{}
+	commands["LPOP"] = LPopCommand{}
 	registry := CommandRegistry{
 		Commands: commands,
 	}
 	return &registry
 }
 
-func (r *CommandRegistry) GetCommand(name string) (Command, bool) {
+func (r *CommandRegistry) GetCommand(name string) (Command, error) {
 	cmd, ok := r.Commands[name]
-	return cmd, ok
+	if ok {
+		return cmd, nil
+	} else {
+		msg := fmt.Sprintf("Command %s not found", name)
+		return nil, errors.New(msg)
+	}
 }

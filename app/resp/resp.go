@@ -32,3 +32,8 @@ func Array(array [][]byte) []byte {
 	}
 	return []byte(b.String())
 }
+
+func SimpleError(err error) []byte {
+	encoded := fmt.Sprintf("-ERR %s\r\n", err.Error())
+	return []byte(encoded)
+}

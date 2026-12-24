@@ -2,13 +2,13 @@ package main
 
 import (
 	"bufio"
-	"bytes"
 	"fmt"
 	"net"
 	"os"
 	"sync"
 
 	"github.com/codecrafters-io/redis-starter-go/app/commands"
+	"github.com/codecrafters-io/redis-starter-go/app/connio"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/storage"
 )
@@ -23,46 +23,40 @@ func main() {
 	}
 	var cmdReg *commands.CommandRegistry = commands.InitializeCommandRegisty()
 	var storage *storage.Storage = storage.CreateNew()
-	ctx := commands.CommandContext{
-		Storage:         storage,
-		CommandRegistry: cmdReg,
-	}
 	for {
 		conn, _ := listener.Accept()
 		wg.Add(1)
-		go handleConnection(conn, ctx)
+		ctx := commands.CommandContext{
+			Storage:         storage,
+			CommandRegistry: cmdReg,
+			Writer: &connio.Writer{
+				Conn: conn,
+			},
+		}
+		go handleConnection(ctx)
 	}
 }
 
-func handleConnection(conn net.Conn, ctx commands.CommandContext) {
-	reader := bufio.NewReader(conn)
+func handleConnection(ctx commands.CommandContext) {
+	defer ctx.Writer.Close()
+	defer wg.Done()
+	reader := bufio.NewReader(ctx.Writer.Conn)
 	for {
-		buf := make([]byte, 4096)
-		n, error := reader.Read(buf)
-		if error != nil {
-			break
+		cmd, args, err := connio.ReadCommand(reader)
+		if err != nil {
+			ctx.Writer.Write(resp.SimpleError(err))
+			return
 		}
-		parts, err := resp.ParseIntoParts(buf[:n])
+		cmdExec, err := ctx.CommandRegistry.GetCommand(string(cmd))
+		if err != nil {
+			ctx.Writer.Write(resp.SimpleError(err))
+			continue
+		}
+		result, err := cmdExec.Run(args, ctx)
 		if err != nil {
 			fmt.Println(err.Error())
 			continue
 		}
-		cmd := bytes.ToLower(parts[0])
-		var args [][]byte
-		if len(parts) < 2 {
-			args = [][]byte{}
-		} else {
-			args = parts[1:]
-		}
-		cmdExec, ok := ctx.CommandRegistry.GetCommand(string(cmd))
-		if ok {
-			result, err := cmdExec.Run(args, ctx)
-			if err != nil {
-				fmt.Println(err.Error())
-			}
-			conn.Write(result)
-		}
+		ctx.Writer.Write(result)
 	}
-	conn.Close()
-	wg.Done()
 }
