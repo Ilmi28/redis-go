@@ -22,6 +22,7 @@ func main() {
 		os.Exit(1)
 	}
 	var cmdReg *commands.CommandRegistry = commands.InitializeCommandRegisty()
+	blockRegistry := commands.BlockRegistry{}
 	var storage *storage.Storage = storage.CreateNew()
 	for {
 		conn, _ := listener.Accept()
@@ -29,6 +30,7 @@ func main() {
 		ctx := commands.CommandContext{
 			Storage:         storage,
 			CommandRegistry: cmdReg,
+			BlockRegistry:   &blockRegistry,
 			Writer: &connio.Writer{
 				Conn: conn,
 			},
@@ -42,7 +44,7 @@ func handleConnection(ctx commands.CommandContext) {
 	defer wg.Done()
 	reader := bufio.NewReader(ctx.Writer.Conn)
 	for {
-		cmd, args, err := connio.ReadCommand(reader)
+		cmd, args, err := connio.ParseCommand(reader)
 		if err != nil {
 			ctx.Writer.Write(resp.SimpleError(err))
 			return
@@ -53,6 +55,7 @@ func handleConnection(ctx commands.CommandContext) {
 			continue
 		}
 		result, err := cmdExec.Run(args, ctx)
+		ctx.BlockRegistry.ExecuteBlocks()
 		if err != nil {
 			fmt.Println(err.Error())
 			continue

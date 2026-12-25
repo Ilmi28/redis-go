@@ -11,6 +11,7 @@ import (
 type CommandContext struct {
 	Storage         *storage.Storage
 	CommandRegistry *CommandRegistry
+	BlockRegistry   *BlockRegistry
 	Writer          *connio.Writer
 }
 
@@ -24,15 +25,16 @@ type CommandRegistry struct {
 
 func InitializeCommandRegisty() *CommandRegistry {
 	commands := make(map[string]Command)
-	commands["PING"] = PingCommand{}
-	commands["ECHO"] = EchoCommand{}
-	commands["GET"] = GetCommand{}
-	commands["SET"] = SetCommand{}
-	commands["RPUSH"] = RPushCommand{}
-	commands["LPUSH"] = LPushCommand{}
-	commands["LRANGE"] = LRangeCommand{}
-	commands["LLEN"] = LLenCommand{}
-	commands["LPOP"] = LPopCommand{}
+	commands[PingCmd] = PingCommand{}
+	commands[EchoCmd] = EchoCommand{}
+	commands[GetCmd] = GetCommand{}
+	commands[SetCmd] = SetCommand{}
+	commands[RPushCmd] = RPushCommand{}
+	commands[LPushCmd] = LPushCommand{}
+	commands[LRangeCmd] = LRangeCommand{}
+	commands[LLenCmd] = LLenCommand{}
+	commands[LPopCmd] = LPopCommand{}
+	commands[BLPopCmd] = BLPopCommand{}
 	registry := CommandRegistry{
 		Commands: commands,
 	}

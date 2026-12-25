@@ -10,24 +10,49 @@ import (
 
 type LPopCommand struct{}
 
+type BLPopCommand struct{}
+
+func (BLPopCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+	key := args[0]
+	block := Block{
+		Args:    args[:len(args)-1],
+		Context: ctx,
+		Condition: func(ctx CommandContext) bool {
+			entry, found := ctx.Storage.Get(key)
+			if found == false || entry.Type != storage.Array || len(entry.Items) == 0 {
+				return false
+			}
+			return true
+		},
+		Exec: func(args [][]byte, ctx CommandContext) ([]byte, error) {
+			entry, _ := ctx.Storage.Get(key)
+			popped := entry.Items[0]
+			entry.Items = entry.Items[1:]
+			ctx.Storage.Set(key, entry)
+			return resp.Array([][]byte{key, popped}), nil
+		}}
+	ctx.BlockRegistry.CreateBlock(block)
+	return nil, nil
+}
+
 func (LPopCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 	if len(args) < 1 {
 		return nil, errors.New("POP: command must have at least 1 argument.")
 	}
 
 	key := args[0]
-	existing, found := ctx.Storage.Get(key)
-	if found && existing.Type == storage.Array && len(existing.Items) > 0 {
+	entry, found := ctx.Storage.Get(key)
+	if found && entry.Type == storage.Array && len(entry.Items) > 0 {
 		limit := getLimit(args)
 		if limit > 1 {
-			curr := existing.Items[0:limit]
-			existing.Items = existing.Items[limit:]
-			ctx.Storage.Set(key, existing)
+			curr := entry.Items[0:limit]
+			entry.Items = entry.Items[limit:]
+			ctx.Storage.Set(key, entry)
 			return resp.Array(curr), nil
 		} else {
-			curr := existing.Items[0]
-			existing.Items = existing.Items[1:]
-			ctx.Storage.Set(key, existing)
+			curr := entry.Items[0]
+			entry.Items = entry.Items[1:]
+			ctx.Storage.Set(key, entry)
 			return resp.BulkString(curr), nil
 		}
 	} else {

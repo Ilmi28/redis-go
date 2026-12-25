@@ -1,6 +1,9 @@
 package storage
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 type EntryType int
 
@@ -17,6 +20,7 @@ type Entry struct {
 }
 
 type Storage struct {
+	mu      sync.RWMutex
 	entries map[string]Entry
 }
 
@@ -29,6 +33,8 @@ func CreateNew() *Storage {
 }
 
 func (storage *Storage) Get(key []byte) (Entry, bool) {
+	storage.mu.RLock()
+	defer storage.mu.RUnlock()
 	entry, ok := storage.entries[string(key)]
 	if entry.Expiry != 0 && entry.Expiry < time.Now().UnixMilli() {
 		return Entry{}, false
@@ -37,5 +43,7 @@ func (storage *Storage) Get(key []byte) (Entry, bool) {
 }
 
 func (storage *Storage) Set(key []byte, entry Entry) {
+	storage.mu.Lock()
+	defer storage.mu.Unlock()
 	storage.entries[string(key)] = entry
 }

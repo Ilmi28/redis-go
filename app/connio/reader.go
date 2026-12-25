@@ -7,7 +7,7 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 )
 
-func ReadCommand(reader *bufio.Reader) ([]byte, [][]byte, error) {
+func ParseCommand(reader *bufio.Reader) ([]byte, [][]byte, error) {
 	buf := make([]byte, 4096)
 	n, err := reader.Read(buf)
 	if err != nil {
