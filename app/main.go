@@ -21,7 +21,7 @@ func main() {
 		fmt.Println("Failed to bind to port 6379")
 		os.Exit(1)
 	}
-	var cmdReg *commands.CommandRegistry = commands.InitializeCommandRegisty()
+	var cmdReg *commands.CommandRegistry = InitializeCommandRegisty()
 	blockRegistry := commands.BlockRegistry{}
 	var storage *storage.Storage = storage.CreateNew()
 	for {

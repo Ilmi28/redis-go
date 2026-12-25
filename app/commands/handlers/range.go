@@ -1,15 +1,16 @@
-package commands
+package handlers
 
 import (
 	"errors"
 	"strconv"
 
+	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 )
 
 type LRangeCommand struct{}
 
-func (LRangeCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (LRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 1 {
 		return nil, errors.New("LRANGE: command requires at least 1 argument.")
 	}

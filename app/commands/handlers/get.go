@@ -1,14 +1,15 @@
-package commands
+package handlers
 
 import (
 	"errors"
 
+	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 )
 
 type GetCommand struct{}
 
-func (GetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (GetCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) != 1 {
 		return nil, errors.New("GET: command must contain 1 argument.")
 	}

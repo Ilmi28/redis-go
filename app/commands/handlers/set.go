@@ -1,4 +1,4 @@
-package commands
+package handlers
 
 import (
 	"bytes"
@@ -8,13 +8,14 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/storage"
 )
 
 type SetCommand struct{}
 
-func (SetCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (SetCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 2 {
 		return nil, errors.New("SET command must contain at least 2 arguments.")
 	}

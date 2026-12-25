@@ -1,21 +1,22 @@
-package commands
+package handlers
 
 import (
 	"errors"
 
+	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/storage"
 )
 
 type RPushCommand struct{}
 
-func (RPushCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (RPushCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	return handlePush(args, ctx.Storage, false)
 }
 
 type LPushCommand struct{}
 
-func (LPushCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (LPushCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	return handlePush(args, ctx.Storage, true)
 }
 

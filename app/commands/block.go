@@ -2,11 +2,13 @@ package commands
 
 import (
 	"sync"
+	"time"
 )
 
 type Block struct {
 	Args      [][]byte
 	Context   CommandContext
+	Timeout   time.Duration
 	Condition func(ctx CommandContext) bool
 	Exec      func(args [][]byte, ctx CommandContext) ([]byte, error)
 }

@@ -1,9 +1,10 @@
-package commands
+package handlers
 
 import (
 	"errors"
 	"strconv"
 
+	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/storage"
 )
@@ -12,19 +13,19 @@ type LPopCommand struct{}
 
 type BLPopCommand struct{}
 
-func (BLPopCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	key := args[0]
-	block := Block{
+	block := commands.Block{
 		Args:    args[:len(args)-1],
 		Context: ctx,
-		Condition: func(ctx CommandContext) bool {
+		Condition: func(ctx commands.CommandContext) bool {
 			entry, found := ctx.Storage.Get(key)
 			if found == false || entry.Type != storage.Array || len(entry.Items) == 0 {
 				return false
 			}
 			return true
 		},
-		Exec: func(args [][]byte, ctx CommandContext) ([]byte, error) {
+		Exec: func(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 			entry, _ := ctx.Storage.Get(key)
 			popped := entry.Items[0]
 			entry.Items = entry.Items[1:]
@@ -35,7 +36,7 @@ func (BLPopCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
 	return nil, nil
 }
 
-func (LPopCommand) Run(args [][]byte, ctx CommandContext) ([]byte, error) {
+func (LPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 1 {
 		return nil, errors.New("POP: command must have at least 1 argument.")
 	}

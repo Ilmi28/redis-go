@@ -25,6 +25,9 @@ func Integer(number int) []byte {
 }
 
 func Array(array [][]byte) []byte {
+	if array == nil {
+		return []byte("*-1\r\n")
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "*%d\r\n", len(array))
 	for _, el := range array {
