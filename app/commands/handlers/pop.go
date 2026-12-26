@@ -14,10 +14,19 @@ type LPopCommand struct{}
 type BLPopCommand struct{}
 
 func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
+	if len(args) < 2 {
+		return nil, errors.New("BLPOP: command must have at least 2 arguments.")
+	}
+
 	key := args[0]
+	timeout, err := strconv.ParseFloat(string(args[1]), 64)
+	if err != nil {
+		return nil, err
+	}
 	block := commands.Block{
 		Args:    args[:len(args)-1],
 		Context: ctx,
+		Timeout: commands.GetTimeoutFromSeconds(timeout),
 		Condition: func(ctx commands.CommandContext) bool {
 			entry, found := ctx.Storage.Get(key)
 			if found == false || entry.Type != storage.Array || len(entry.Items) == 0 {
@@ -26,13 +35,16 @@ func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 			return true
 		},
 		Exec: func(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
-			entry, _ := ctx.Storage.Get(key)
+			entry, found := ctx.Storage.Get(key)
+			if !found || len(entry.Items) == 0 {
+				return resp.Array(nil), nil
+			}
 			popped := entry.Items[0]
 			entry.Items = entry.Items[1:]
 			ctx.Storage.Set(key, entry)
 			return resp.Array([][]byte{key, popped}), nil
 		}}
-	ctx.BlockRegistry.CreateBlock(block)
+	ctx.BlockRegistry.CreateBlock(&block)
 	return nil, nil
 }
 

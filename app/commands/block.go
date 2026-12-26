@@ -5,38 +5,75 @@ import (
 	"time"
 )
 
+type Status int
+
+const (
+	NotStarted = iota
+	InProgress
+	Done
+)
+
 type Block struct {
 	Args      [][]byte
 	Context   CommandContext
-	Timeout   time.Duration
+	Timeout   int64
 	Condition func(ctx CommandContext) bool
 	Exec      func(args [][]byte, ctx CommandContext) ([]byte, error)
+	Done      bool
 }
 
 type BlockRegistry struct {
 	mu     sync.Mutex
-	Blocks []Block
+	Blocks []*Block
 }
 
-func (reg *BlockRegistry) CreateBlock(block Block) {
+func (reg *BlockRegistry) CreateBlock(block *Block) {
 	reg.mu.Lock()
-	defer reg.mu.Unlock()
-
 	reg.Blocks = append(reg.Blocks, block)
+	reg.mu.Unlock()
+	if block.Timeout > 0 {
+		if !block.Condition(block.Context) {
+			time.Sleep(getRemainingMs(block.Timeout))
+		}
+		reg.mu.Lock()
+		if block.Done {
+			reg.mu.Unlock()
+			return
+		}
+		block.Done = true
+		reg.mu.Unlock()
+		result, _ := block.Exec(block.Args, block.Context)
+		block.Context.Writer.Write(result)
+	}
 }
 
 func (reg *BlockRegistry) ExecuteBlocks() {
 	reg.mu.Lock()
-	defer reg.mu.Unlock()
-	for i, block := range reg.Blocks {
-		condition := block.Condition
-		if condition(block.Context) {
-			result, err := block.Exec(block.Args, block.Context)
-			if err == nil {
-				block.Context.Writer.Write(result)
-				reg.Blocks = append(reg.Blocks[:i], reg.Blocks[i+1:]...)
-			}
+	blocks := append([]*Block(nil), reg.Blocks...)
+	reg.mu.Unlock()
+	for _, block := range blocks {
+		reg.mu.Lock()
+		canExecute := block.Condition(block.Context) && !block.Done && (getRemainingMs(block.Timeout) > 0 || block.Timeout == 0)
+		if canExecute {
+			block.Done = true
 		}
-	}
+		reg.mu.Unlock()
+		if canExecute {
+			result, _ := block.Exec(block.Args, block.Context)
+			block.Context.Writer.Write(result)
+		}
 
+	}
+}
+
+func GetTimeoutFromSeconds(seconds float64) int64 {
+	if seconds == 0 {
+		return 0
+	}
+	return time.Now().UnixMilli() + int64(seconds*1000)
+}
+
+func getRemainingMs(timeout int64) time.Duration {
+	remainingMs := timeout - time.Now().UnixMilli()
+	return time.Duration(remainingMs) * time.Millisecond
 }
