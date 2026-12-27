@@ -18,6 +18,7 @@ func InitializeCommandRegisty() *commands.CommandRegistry {
 	cmds[commands.LPopCmd] = handlers.LPopCommand{}
 	cmds[commands.BLPopCmd] = handlers.BLPopCommand{}
 	cmds[commands.TypeCmd] = handlers.TypeCommand{}
+	cmds[commands.XAddCmd] = handlers.XAddCommand{}
 	registry := commands.CommandRegistry{
 		Commands: cmds,
 	}

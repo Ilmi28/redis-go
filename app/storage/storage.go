@@ -5,20 +5,6 @@ import (
 	"time"
 )
 
-type EntryType int
-
-const (
-	Text EntryType = iota
-	Array
-)
-
-type Entry struct {
-	Type   EntryType
-	Value  []byte
-	Items  [][]byte
-	Expiry int64
-}
-
 type Storage struct {
 	mu      sync.RWMutex
 	entries map[string]Entry
