@@ -16,6 +16,10 @@ func (XAddCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, erro
 	}
 	streamKey := args[0]
 	entryID := args[1]
+	err := ctx.Storage.ValidateEntryID(streamKey, string(entryID))
+	if err != nil {
+		return nil, err
+	}
 	entry, found := ctx.Storage.Get(streamKey)
 	if found && entry.Type == storage.Stream {
 		entry.StreamEntries = append(entry.StreamEntries, getStreamEntry(args))

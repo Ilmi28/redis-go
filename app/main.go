@@ -55,11 +55,12 @@ func handleConnection(ctx commands.CommandContext) {
 			continue
 		}
 		result, err := cmdExec.Run(args, ctx)
-		ctx.BlockRegistry.ExecuteBlocks()
 		if err != nil {
+			ctx.Writer.Write(resp.SimpleError(err))
 			fmt.Println(err.Error())
 			continue
 		}
+		ctx.BlockRegistry.ExecuteBlocks()
 		ctx.Writer.Write(result)
 	}
 }
