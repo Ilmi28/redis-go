@@ -3,15 +3,11 @@ package commands
 import (
 	"sync"
 	"time"
+
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
 )
 
 type Status int
-
-const (
-	NotStarted = iota
-	InProgress
-	Done
-)
 
 type Block struct {
 	Args      [][]byte
@@ -20,6 +16,7 @@ type Block struct {
 	Condition func(ctx CommandContext) bool
 	Exec      func(args [][]byte, ctx CommandContext) ([]byte, error)
 	Done      bool
+	mu        sync.Mutex
 }
 
 type BlockRegistry struct {
@@ -35,15 +32,13 @@ func (reg *BlockRegistry) CreateBlock(block *Block) {
 		if !block.Condition(block.Context) {
 			time.Sleep(getRemainingMs(block.Timeout))
 		}
-		reg.mu.Lock()
+		block.mu.Lock()
+		defer block.mu.Unlock()
 		if block.Done {
-			reg.mu.Unlock()
 			return
 		}
 		block.Done = true
-		reg.mu.Unlock()
-		result, _ := block.Exec(block.Args, block.Context)
-		block.Context.Writer.Write(result)
+		block.Context.Writer.Write(resp.Array(nil))
 	}
 }
 
@@ -52,16 +47,15 @@ func (reg *BlockRegistry) ExecuteBlocks() {
 	blocks := append([]*Block(nil), reg.Blocks...)
 	reg.mu.Unlock()
 	for _, block := range blocks {
-		reg.mu.Lock()
-		canExecute := block.Condition(block.Context) && !block.Done && (getRemainingMs(block.Timeout) > 0 || block.Timeout == 0)
+		condition := block.Condition(block.Context)
+		block.mu.Lock()
+		canExecute := condition && !block.Done && (getRemainingMs(block.Timeout) > 0 || block.Timeout == 0)
 		if canExecute {
 			block.Done = true
-		}
-		reg.mu.Unlock()
-		if canExecute {
 			result, _ := block.Exec(block.Args, block.Context)
 			block.Context.Writer.Write(result)
 		}
+		block.mu.Unlock()
 
 	}
 }

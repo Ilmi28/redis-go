@@ -35,10 +35,7 @@ func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 			return true
 		},
 		Exec: func(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
-			entry, found := ctx.Storage.Get(key)
-			if !found || len(entry.Items) == 0 {
-				return resp.Array(nil), nil
-			}
+			entry, _ := ctx.Storage.Get(key)
 			popped := entry.Items[0]
 			entry.Items = entry.Items[1:]
 			ctx.Storage.Set(key, entry)
