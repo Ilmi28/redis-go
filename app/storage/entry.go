@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type EntryType int
@@ -31,6 +32,9 @@ type StreamEntry struct {
 }
 
 func (storage *Storage) ProcessEntryID(streamKey []byte, entryID string) (int64, int64, error) {
+	if entryID == "*" {
+		return time.Now().UnixMilli(), 0, nil
+	}
 	left, right, found := strings.Cut(entryID, "-")
 	if !found {
 		return 0, 0, errors.New("Separator was not found")
