@@ -66,8 +66,10 @@ func ConvertToEntryID(time int64, sequence int64) []byte {
 }
 
 func GetTimeSequence(timeSequence string, entry Entry, from bool) (int64, int64, error) {
-	if timeSequence == "-" {
+	if from && timeSequence == "-" {
 		return 0, 1, nil
+	} else if !from && timeSequence == "+" {
+		return -1, -1, nil
 	}
 	left, right, found := strings.Cut(timeSequence, "-")
 	if !found {

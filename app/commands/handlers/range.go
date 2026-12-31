@@ -37,7 +37,7 @@ func (XRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, er
 		if fromTime > entry.Time || (fromTime <= entry.Time && fromSeq > entry.Sequence) {
 			continue
 		}
-		if entry.Time > toTime || (entry.Time <= toTime && entry.Sequence > toSeq) {
+		if toTime > -1 && entry.Time > toTime || (entry.Time <= toTime && entry.Sequence > toSeq) {
 			break
 		}
 		var pairs [][]byte
