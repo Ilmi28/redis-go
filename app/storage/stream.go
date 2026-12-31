@@ -8,27 +8,15 @@ import (
 	"time"
 )
 
-type EntryType int
-
-const (
-	Text EntryType = iota
-	Array
-	Stream
-)
-
-type Entry struct {
-	Type          EntryType
-	Value         []byte
-	Items         [][]byte
-	StreamEntries []StreamEntry
-	Expiry        int64
-}
-
 type StreamEntry struct {
-	ID       []byte
 	Time     int64
 	Sequence int64
-	Pairs    map[string][]byte
+	Pairs    []Pair
+}
+
+type Pair struct {
+	Key   []byte
+	Value []byte
 }
 
 func (storage *Storage) ProcessEntryID(streamKey []byte, entryID string) (int64, int64, error) {
@@ -75,6 +63,35 @@ func (storage *Storage) ProcessEntryID(streamKey []byte, entryID string) (int64,
 
 func ConvertToEntryID(time int64, sequence int64) []byte {
 	return []byte(fmt.Sprintf("%d-%d", time, sequence))
+}
+
+func GetTimeSequence(timeSequence string, entry Entry, from bool) (int64, int64, error) {
+	left, right, found := strings.Cut(timeSequence, "-")
+	if !found {
+		time, err := strconv.ParseInt(timeSequence, 10, 64)
+		if err != nil {
+			return 0, 0, err
+		}
+		if from {
+			return time, 0, nil
+		} else {
+			items := entry.StreamEntries
+			for i := len(items) - 1; i >= 0; i-- {
+				if time > items[i].Time {
+					return time, items[i].Sequence, nil
+				}
+			}
+		}
+	}
+	time, err := strconv.ParseInt(left, 10, 64)
+	if err != nil {
+		return 0, 0, err
+	}
+	sequence, err := strconv.ParseInt(right, 10, 64)
+	if err != nil {
+		return 0, 0, err
+	}
+	return time, sequence, nil
 }
 
 func getLastTimeStreamEntry(storage *Storage, streamKey []byte, time int64) (StreamEntry, bool) {

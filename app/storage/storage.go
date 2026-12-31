@@ -10,6 +10,22 @@ type Storage struct {
 	entries map[string]Entry
 }
 
+type EntryType int
+
+const (
+	Text EntryType = iota
+	Array
+	Stream
+)
+
+type Entry struct {
+	Type          EntryType
+	Value         []byte
+	Items         [][]byte
+	StreamEntries []StreamEntry
+	Expiry        int64
+}
+
 func CreateNew() *Storage {
 	entries := make(map[string]Entry)
 	storage := Storage{

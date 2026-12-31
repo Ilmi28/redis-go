@@ -12,7 +12,7 @@ type TypeCommand struct{}
 
 func (TypeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 1 {
-		return nil, errors.New("usage TYPE some_key")
+		return nil, errors.New("usage: TYPE key")
 	}
 	entry, found := ctx.Storage.Get(args[0])
 	if !found {

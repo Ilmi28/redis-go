@@ -12,7 +12,7 @@ type LLenCommand struct{}
 
 func (LLenCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) != 1 {
-		return nil, errors.New("LEN: command must have only 1 argument.")
+		return nil, errors.New("usage: LLEN key")
 	}
 	key := args[0]
 	existing, found := ctx.Storage.Get(key)

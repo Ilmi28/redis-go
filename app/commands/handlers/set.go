@@ -17,7 +17,7 @@ type SetCommand struct{}
 
 func (SetCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 2 {
-		return nil, errors.New("SET command must contain at least 2 arguments.")
+		return nil, errors.New("usage: SET key value")
 	}
 	entry := storage.Entry{
 		Type:  storage.Text,

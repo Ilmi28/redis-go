@@ -15,7 +15,7 @@ type BLPopCommand struct{}
 
 func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 2 {
-		return nil, errors.New("BLPOP: command must have at least 2 arguments.")
+		return nil, errors.New("usage: BLPOP key timeout")
 	}
 
 	key := args[0]
@@ -47,7 +47,7 @@ func (BLPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 
 func (LPopCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	if len(args) < 1 {
-		return nil, errors.New("POP: command must have at least 1 argument.")
+		return nil, errors.New("usage: LPOP key")
 	}
 
 	key := args[0]

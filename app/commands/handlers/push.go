@@ -22,7 +22,7 @@ func (LPushCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 
 func handlePush(args [][]byte, s *storage.Storage, left bool) ([]byte, error) {
 	if len(args) < 2 {
-		return nil, errors.New("PUSH: command must have at least 2 arguments.")
+		return nil, errors.New("usage: PUSH key item1 item2 ...")
 	}
 	key := args[0]
 	existing, found := s.Get(key)
