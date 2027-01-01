@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"errors"
-	"fmt"
 	"strconv"
 
 	"github.com/codecrafters-io/redis-starter-go/app/commands"
@@ -31,26 +30,13 @@ func (XRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	var out [][]byte
-	for _, entry := range entry.StreamEntries {
-		var entryArr [][]byte
-		if fromTime > entry.Time || (fromTime <= entry.Time && fromSeq > entry.Sequence) {
-			continue
-		}
-		if toTime > -1 && entry.Time > toTime || (entry.Time <= toTime && entry.Sequence > toSeq) {
-			break
-		}
-		var pairs [][]byte
-		for _, pair := range entry.Pairs {
-			pairs = append(pairs, pair.Key)
-			pairs = append(pairs, pair.Value)
-		}
-		entryID := []byte(fmt.Sprintf("%d-%d", entry.Time, entry.Sequence))
-		entryArr = append(entryArr, resp.BulkString(entryID))
-		entryArr = append(entryArr, resp.Array(pairs))
-		out = append(out, resp.Array(entryArr))
+	bounds := resp.EntryBounds{
+		FromTime: fromTime,
+		FromSeq:  fromSeq,
+		ToTime:   toTime,
+		ToSeq:    toSeq,
 	}
-	return resp.Array(out), nil
+	return resp.StreamEntry(entry, bounds), nil
 }
 
 func (LRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {

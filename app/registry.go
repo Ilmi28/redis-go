@@ -20,6 +20,7 @@ func InitializeCommandRegisty() *commands.CommandRegistry {
 	cmds[commands.TypeCmd] = handlers.TypeCommand{}
 	cmds[commands.XAddCmd] = handlers.XAddCommand{}
 	cmds[commands.XRangeCmd] = handlers.XRangeCommand{}
+	cmds[commands.XReadCmd] = handlers.XReadCommand{}
 	registry := commands.CommandRegistry{
 		Commands: cmds,
 	}
