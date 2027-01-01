@@ -31,9 +31,9 @@ func (XRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	var out []resp.RecursiveArrayElement
+	var out [][]byte
 	for _, entry := range entry.StreamEntries {
-		var entryArr []resp.RecursiveArrayElement
+		var entryArr [][]byte
 		if fromTime > entry.Time || (fromTime <= entry.Time && fromSeq > entry.Sequence) {
 			continue
 		}
@@ -46,20 +46,11 @@ func (XRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, er
 			pairs = append(pairs, pair.Value)
 		}
 		entryID := []byte(fmt.Sprintf("%d-%d", entry.Time, entry.Sequence))
-		entryArr = append(entryArr, resp.RecursiveArrayElement{
-			Type:  resp.RespText,
-			Value: entryID,
-		})
-		entryArr = append(entryArr, resp.RecursiveArrayElement{
-			Type:  resp.RespArray,
-			Value: resp.Array(pairs),
-		})
-		out = append(out, resp.RecursiveArrayElement{
-			Type:  resp.RespArray,
-			Value: resp.RecursiveArray(entryArr),
-		})
+		entryArr = append(entryArr, resp.BulkString(entryID))
+		entryArr = append(entryArr, resp.Array(pairs))
+		out = append(out, resp.Array(entryArr))
 	}
-	return resp.RecursiveArray(out), nil
+	return resp.Array(out), nil
 }
 
 func (LRangeCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
