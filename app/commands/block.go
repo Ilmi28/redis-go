@@ -29,16 +29,25 @@ func (reg *BlockRegistry) CreateBlock(block *Block) {
 	reg.Blocks = append(reg.Blocks, block)
 	reg.mu.Unlock()
 	if block.Timeout > 0 {
+		defer block.mu.Unlock()
 		if !block.Condition(block.Context) {
 			time.Sleep(getRemainingMs(block.Timeout))
-		}
-		block.mu.Lock()
-		defer block.mu.Unlock()
-		if block.Done {
+			block.mu.Lock()
+			if block.Done {
+				return
+			}
+			block.Done = true
+			block.Context.Writer.Write(resp.Array(nil))
+		} else {
+			block.mu.Lock()
+			if block.Done {
+				return
+			}
+			block.Done = true
+			result, _ := block.Exec(block.Args, block.Context)
+			block.Context.Writer.Write(result)
 			return
 		}
-		block.Done = true
-		block.Context.Writer.Write(resp.Array(nil))
 	}
 }
 

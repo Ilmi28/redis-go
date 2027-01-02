@@ -7,21 +7,19 @@ import (
 )
 
 type EntryBounds struct {
-	FromTime int64
-	ToTime   int64
-	FromSeq  int64
-	ToSeq    int64
+	FromExclusive bool
+	FromTime      int64
+	ToTime        int64
+	FromSeq       int64
+	ToSeq         int64
 }
 
 func StreamEntry(entry storage.Entry, bounds EntryBounds) []byte {
 	var out [][]byte
 	for _, entry := range entry.StreamEntries {
 		var entryArr [][]byte
-		if bounds.FromTime > entry.Time || (bounds.FromTime <= entry.Time && bounds.FromSeq > entry.Sequence) {
+		if !isInBounds(entry, bounds) {
 			continue
-		}
-		if bounds.ToTime > -1 && entry.Time > bounds.ToTime || (entry.Time <= bounds.ToTime && entry.Sequence > bounds.ToSeq) {
-			break
 		}
 		var pairs [][]byte
 		for _, pair := range entry.Pairs {
@@ -34,4 +32,17 @@ func StreamEntry(entry storage.Entry, bounds EntryBounds) []byte {
 		out = append(out, Array(entryArr))
 	}
 	return Array(out)
+}
+
+func isInBounds(entry storage.StreamEntry, bounds EntryBounds) bool {
+	if bounds.FromTime > entry.Time || (bounds.FromTime == entry.Time && bounds.FromSeq > entry.Sequence) {
+		return false
+	}
+	if bounds.ToTime > -1 && (entry.Time > bounds.ToTime || (entry.Time == bounds.ToTime && entry.Sequence > bounds.ToSeq)) {
+		return false
+	}
+	if bounds.FromExclusive && bounds.FromSeq >= entry.Sequence {
+		return false
+	}
+	return true
 }

@@ -3,6 +3,8 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"strconv"
+	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/app/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
@@ -12,9 +14,48 @@ import (
 type XReadCommand struct{}
 
 func (XReadCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
-	if len(args) < 3 || !bytes.Equal(bytes.ToUpper(args[0]), []byte("STREAMS")) || len(args)%2 == 0 {
-		return nil, errors.New("usage: XREAD STREAMS <key> <id>")
+	if bytes.Equal(bytes.ToUpper(args[0]), []byte("STREAMS")) {
+		if len(args) < 3 || len(args)%2 == 0 {
+			return nil, errors.New("usage: XREAD STREAMS <key> <id>")
+		}
+		return handleRead(args, ctx)
+	} else if bytes.Equal(bytes.ToUpper(args[0]), []byte("BLOCK")) {
+		if len(args) < 5 || !bytes.Equal(bytes.ToUpper(args[2]), []byte("STREAMS")) {
+			return nil, errors.New("usage: XREAD BLOCK <milliseconds> STREAMS <key> <id>")
+		}
+		key := args[3]
+		id := args[4]
+		timeout, err := strconv.ParseInt(string(args[1]), 10, 64)
+		if err != nil {
+			return nil, errors.New("usage: XREAD BLOCK <milliseconds> STREAMS <key> <id>")
+		}
+		block := commands.Block{
+			Args:    [][]byte{[]byte("STREAMS"), key, id},
+			Context: ctx,
+			Timeout: time.Now().UnixMilli() + timeout,
+			Condition: func(ctx commands.CommandContext) bool {
+				entry, found := ctx.Storage.Get(key)
+				if !found || entry.Type != storage.Stream || len(entry.StreamEntries) == 0 {
+					return false
+				}
+				fromTime, fromSeq, _ := storage.GetTimeSequence(string(id), entry, true)
+				lastEntry := entry.StreamEntries[len(entry.StreamEntries)-1]
+				if lastEntry.Time > fromTime || (lastEntry.Time == fromTime && lastEntry.Sequence > fromSeq) {
+					return true
+				}
+				return false
+			},
+			Exec: func(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
+				return handleRead(args, ctx)
+			},
+		}
+		ctx.BlockRegistry.CreateBlock(&block)
+		return nil, nil
 	}
+	return nil, errors.New("usage: XREAD STREAMS <key> <id>")
+}
+
+func handleRead(args [][]byte, ctx commands.CommandContext) ([]byte, error) {
 	streamBoundary := (len(args) / 2) + 1
 	keys := args[1:streamBoundary]
 	ids := args[streamBoundary:]
@@ -31,10 +72,11 @@ func (XReadCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 			return nil, err
 		}
 		bounds := resp.EntryBounds{
-			FromTime: fromTime,
-			FromSeq:  fromSeq,
-			ToTime:   -1,
-			ToSeq:    -1,
+			FromExclusive: true,
+			FromTime:      fromTime,
+			FromSeq:       fromSeq,
+			ToTime:        -1,
+			ToSeq:         -1,
 		}
 		arr := resp.StreamEntry(entry, bounds)
 		out = append(out, resp.Array([][]byte{key, arr}))
