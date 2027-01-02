@@ -26,10 +26,18 @@ func (XReadCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 		}
 		key := args[3]
 		id := args[4]
+		entry, found := ctx.Storage.Get(key)
+		if bytes.Equal(id, []byte("$")) {
+			if !found || entry.Type != storage.Stream || len(entry.StreamEntries) == 0 {
+				id = []byte("0-1")
+			} else {
+				lastEntry := entry.StreamEntries[len(entry.StreamEntries)-1]
+				id = []byte(fmt.Sprintf("%d-%d", lastEntry.Time, lastEntry.Sequence))
+			}
+		}
 		ms, err := strconv.ParseInt(string(args[1]), 10, 64)
 		var timeout int64
 		if ms == 0 {
-			fmt.Println("TIMEOUT IS 0")
 			timeout = 0
 		} else {
 			timeout = time.Now().UnixMilli() + ms

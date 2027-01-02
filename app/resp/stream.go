@@ -35,14 +35,20 @@ func StreamEntry(entry storage.Entry, bounds EntryBounds) []byte {
 }
 
 func isInBounds(entry storage.StreamEntry, bounds EntryBounds) bool {
-	if bounds.FromTime > entry.Time || (bounds.FromTime == entry.Time && bounds.FromSeq > entry.Sequence) {
-		return false
+	if bounds.FromExclusive {
+		if entry.Time < bounds.FromTime || (entry.Time == bounds.FromTime && entry.Sequence <= bounds.FromSeq) {
+			return false
+		}
+	} else {
+		if entry.Time < bounds.FromTime || (entry.Time == bounds.FromTime && entry.Sequence < bounds.FromSeq) {
+			return false
+		}
 	}
-	if bounds.ToTime > -1 && (entry.Time > bounds.ToTime || (entry.Time == bounds.ToTime && entry.Sequence > bounds.ToSeq)) {
-		return false
-	}
-	if bounds.FromExclusive && bounds.FromSeq >= entry.Sequence {
-		return false
+
+	if bounds.ToTime > -1 {
+		if entry.Time > bounds.ToTime || (entry.Time == bounds.ToTime && entry.Sequence > bounds.ToSeq) {
+			return false
+		}
 	}
 	return true
 }
