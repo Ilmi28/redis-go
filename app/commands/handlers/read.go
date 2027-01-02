@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -25,14 +26,21 @@ func (XReadCommand) Run(args [][]byte, ctx commands.CommandContext) ([]byte, err
 		}
 		key := args[3]
 		id := args[4]
-		timeout, err := strconv.ParseInt(string(args[1]), 10, 64)
+		ms, err := strconv.ParseInt(string(args[1]), 10, 64)
+		var timeout int64
+		if ms == 0 {
+			fmt.Println("TIMEOUT IS 0")
+			timeout = 0
+		} else {
+			timeout = time.Now().UnixMilli() + ms
+		}
 		if err != nil {
 			return nil, errors.New("usage: XREAD BLOCK <milliseconds> STREAMS <key> <id>")
 		}
 		block := commands.Block{
 			Args:    [][]byte{[]byte("STREAMS"), key, id},
 			Context: ctx,
-			Timeout: time.Now().UnixMilli() + timeout,
+			Timeout: timeout,
 			Condition: func(ctx commands.CommandContext) bool {
 				entry, found := ctx.Storage.Get(key)
 				if !found || entry.Type != storage.Stream || len(entry.StreamEntries) == 0 {
